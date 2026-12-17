@@ -21,9 +21,30 @@ class OrdersRepository extends AsyncNotifier<List<OrderEntity>> {
   /// a snapshot would take back the changes of the writes still in flight.
   final _changes = <Object, _OrdersChange>{};
 
+  /// The writes that have landed, whose changes stay held until a read asked
+  /// for after they landed answers: a read asked for before answers without
+  /// them.
+  final _landed = <Object>{};
+
   @override
-  Future<List<OrderEntity>> build() =>
-      ref.watch(ordersServiceProvider).getOrders();
+  Future<List<OrderEntity>> build() async {
+    final read = ref;
+    final landed = {..._landed};
+    final orders = await ref.watch(ordersServiceProvider).getOrders();
+    if (!read.mounted) {
+      // A read asked for after this one has taken its place.
+      return orders;
+    }
+    // The writes that landed before this read was asked for are in what it
+    // answered. The rest may not be, so their changes are held on top of it.
+    for (final token in landed) {
+      _changes.remove(token);
+      _landed.remove(token);
+    }
+    _base = orders;
+    _held = _changed();
+    return _held;
+  }
 
   void dropOrders() => state = const AsyncData([]);
 
@@ -42,9 +63,10 @@ class OrdersRepository extends AsyncNotifier<List<OrderEntity>> {
   }) async {
     final orders = state.requireValue;
     if (!identical(orders, _held)) {
-      // Orders something other than a write put there — a read that landed, or
-      // a drop. They are what the changes from here are held on top of.
+      // Orders something other than a write or a read put there — a drop. They
+      // are what the changes from here are held on top of.
       _changes.clear();
+      _landed.clear();
       _base = orders;
     }
 
@@ -55,6 +77,7 @@ class OrdersRepository extends AsyncNotifier<List<OrderEntity>> {
     _hold(_changed());
     try {
       await asking(ref.read(ordersServiceProvider));
+      _landed.add(token);
     } on Object {
       _changes.remove(token);
       _hold(_changed());
@@ -66,8 +89,8 @@ class OrdersRepository extends AsyncNotifier<List<OrderEntity>> {
     } finally {
       inFlight.finished();
     }
-    // A read started while other writes are in flight answers without what
-    // they have not landed yet, standing deleted orders back up. Only the
+    // A read started while other writes are in flight is followed by another
+    // when the last of them lands, so it would be asked for in vain. Only the
     // write that finishes last reads.
     if (ref.read(ordersRepositoryWritesInFlightProvider) == 0) {
       ref.invalidateSelf();

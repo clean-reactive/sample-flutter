@@ -333,6 +333,113 @@ void main() {
         deletions['order-2']!.complete();
         await writing;
       });
+
+      test('keeps an order deleted while a read is in flight gone when that '
+          'read lands', () async {
+        final (:container, :gateway) = wired();
+
+        // every read is held open, and answers with what the resource held
+        // when the read was asked for, not when it is let answer
+        final resource = ['order-1', 'order-2', 'order-3'];
+        final reads = <Completer<void>>[];
+        when(gateway.getOrders).thenAnswer((_) async {
+          final answer = [for (final id in resource) makeOrder(id)];
+          final read = Completer<void>();
+          reads.add(read);
+          await read.future;
+          return answer;
+        });
+        final deletions = <String, Completer<void>>{};
+        when(() => gateway.deleteOrder(any())).thenAnswer((invocation) {
+          final id = invocation.positionalArguments.single as String;
+          return (deletions[id] = Completer<void>()).future;
+        });
+
+        final first = container.read(ordersRepositoryProvider.future);
+        reads.last.complete();
+        await first;
+        final repository = container.read(ordersRepositoryProvider.notifier);
+
+        // the first delete lands, and the read it starts is in flight
+        final landing = repository.deleteOrder(const OrderEntityId('order-1'));
+        resource.remove('order-1');
+        deletions['order-1']!.complete();
+        await landing;
+
+        // the user deletes another order before that read answers
+        final writing = repository.deleteOrder(const OrderEntityId('order-2'));
+
+        reads.last.complete();
+        await container.pump();
+
+        expect(
+          idsOf(held(container)),
+          ['order-3'],
+          reason:
+              'a read asked for before the delete answers with the order the '
+              'user has just deleted, and the delete is still in flight',
+        );
+
+        resource.remove('order-2');
+        deletions['order-2']!.complete();
+        await writing;
+      });
+
+      test('keeps an order whose delete landed gone when a read asked for '
+          'before it landed answers', () async {
+        final (:container, :gateway) = wired();
+
+        // every read is held open, and answers with what the resource held
+        // when the read was asked for, not when it is let answer
+        final resource = ['order-1', 'order-2', 'order-3', 'order-4'];
+        final reads = <Completer<void>>[];
+        when(gateway.getOrders).thenAnswer((_) async {
+          final answer = [for (final id in resource) makeOrder(id)];
+          final read = Completer<void>();
+          reads.add(read);
+          await read.future;
+          return answer;
+        });
+        final deletions = <String, Completer<void>>{};
+        when(() => gateway.deleteOrder(any())).thenAnswer((invocation) {
+          final id = invocation.positionalArguments.single as String;
+          return (deletions[id] = Completer<void>()).future;
+        });
+
+        final first = container.read(ordersRepositoryProvider.future);
+        reads.last.complete();
+        await first;
+        final repository = container.read(ordersRepositoryProvider.notifier);
+
+        // the first delete lands, and the read it starts is in flight
+        final landing = repository.deleteOrder(const OrderEntityId('order-1'));
+        resource.remove('order-1');
+        deletions['order-1']!.complete();
+        await landing;
+
+        // two more deletes are asked for, and one of them lands while the
+        // other is still in flight, so it starts no read of its own
+        final landed = repository.deleteOrder(const OrderEntityId('order-2'));
+        final writing = repository.deleteOrder(const OrderEntityId('order-3'));
+        resource.remove('order-2');
+        deletions['order-2']!.complete();
+        await landed;
+
+        reads.last.complete();
+        await container.pump();
+
+        expect(
+          idsOf(held(container)),
+          ['order-4'],
+          reason:
+              'a read asked for before the delete landed answers with the '
+              'order the resource has since deleted',
+        );
+
+        resource.remove('order-3');
+        deletions['order-3']!.complete();
+        await writing;
+      });
     });
 
     group('deleteItem', () {
