@@ -5,7 +5,7 @@ import 'package:cleanreactive/features/orders/selectors/orders_selector.dart';
 import 'package:cleanreactive/features/orders/use_cases/delete_order_use_case.dart';
 import 'package:cleanreactive/features/orders/widgets/order/order.dart';
 import 'package:cleanreactive/features/orders/widgets/order/order_controller.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
