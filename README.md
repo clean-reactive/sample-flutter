@@ -38,11 +38,11 @@ fvm flutter test
 fvm flutter analyze
 ```
 
-Without fvm, drop the `fvm` prefix and use Flutter 3.47.1.
+Without fvm, drop the `fvm` prefix and use Flutter 3.50.3.
 
 ## Tech stack
 
-- [Flutter](https://flutter.dev/) 3.47.1, Dart SDK `^3.13.1`
+- [Flutter](https://flutter.dev/) 3.50.3, Dart SDK `^3.14.3`
 - [Riverpod](https://riverpod.dev/) (`flutter_riverpod` 3.x), including the
   experimental `Mutation` API for per-operation write state
 - [fast_immutable_collections](https://pub.dev/packages/fast_immutable_collections)
