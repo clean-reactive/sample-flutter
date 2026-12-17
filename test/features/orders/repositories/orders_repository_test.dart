@@ -641,6 +641,66 @@ void main() {
     });
 
     group('dropOrders', () {
+      test('keeps the orders dropped when a write asked for before the drop '
+          'fails', () async {
+        final (:container, :gateway) = wired();
+        serving(gateway, ['order-1', 'order-2', 'order-3']);
+        await container.read(ordersRepositoryProvider.future);
+
+        final deletion = Completer<void>();
+        when(
+          () => gateway.deleteOrder(any()),
+        ).thenAnswer((_) => deletion.future);
+
+        final repository = container.read(ordersRepositoryProvider.notifier);
+        final failing = repository.deleteOrder(const OrderEntityId('order-1'));
+        repository.dropOrders();
+
+        deletion.completeError(Exception('no resource'));
+        await expectLater(failing, throwsException);
+
+        expect(
+          idsOf(held(container)),
+          isEmpty,
+          reason:
+              'the write was asked for on orders that have since been '
+              'dropped, so its failure has nothing of them to put back',
+        );
+      });
+
+      test('holds a read after the drop without the changes asked for before '
+          'it', () async {
+        final (:container, :gateway) = wired();
+        serving(gateway, ['order-1', 'order-2']);
+        await container.read(ordersRepositoryProvider.future);
+
+        // held open, so the delete is still in flight when the drop comes
+        final deletion = Completer<void>();
+        when(
+          () => gateway.deleteOrder(any()),
+        ).thenAnswer((_) => deletion.future);
+
+        final repository = container.read(ordersRepositoryProvider.notifier);
+        final writing = repository.deleteOrder(const OrderEntityId('order-1'));
+        repository.dropOrders();
+
+        // the resource after the drop has an order of the same id
+        serving(gateway, ['order-1', 'order-3']);
+        container.invalidate(ordersRepositoryProvider);
+        await container.read(ordersRepositoryProvider.future);
+
+        expect(
+          idsOf(held(container)),
+          ['order-1', 'order-3'],
+          reason:
+              'the delete was asked for on orders that have since been '
+              'dropped, not on the ones read after the drop',
+        );
+
+        deletion.complete();
+        await writing;
+      });
+
       test('drops the orders held', () async {
         final (:container, :gateway) = wired();
         serving(gateway, ['order-1', 'order-2']);

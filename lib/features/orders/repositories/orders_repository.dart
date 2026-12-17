@@ -46,7 +46,12 @@ class OrdersRepository extends AsyncNotifier<List<OrderEntity>> {
     return _held;
   }
 
-  void dropOrders() => state = const AsyncData([]);
+  void dropOrders() {
+    // The changes were asked for on the orders dropped, and go with them.
+    _changes.clear();
+    _landed.clear();
+    state = const AsyncData([]);
+  }
 
   void _hold(List<OrderEntity> orders) {
     _held = orders;
@@ -79,8 +84,10 @@ class OrdersRepository extends AsyncNotifier<List<OrderEntity>> {
       await asking(ref.read(ordersServiceProvider));
       _landed.add(token);
     } on Object {
-      _changes.remove(token);
-      _hold(_changed());
+      // A change a drop has taken with it has nothing left to put back.
+      if (_changes.remove(token) != null) {
+        _hold(_changed());
+      }
       ref.read(ordersRepositoryFailedWriteProvider.notifier).failed((
         write: write,
         token: token,
