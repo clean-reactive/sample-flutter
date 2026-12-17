@@ -48,7 +48,7 @@ void main() {
           .thenAnswer((_) async => [makeOrder('order-1', userId: 'user-a')]);
       final container = await pumpOrder(tester, gateway);
 
-      expect(container.exists(orderController(orderId)), isTrue);
+      expect(container.read(orderController(orderId).exists), isTrue);
       final controller = container.read(orderController(orderId));
 
       // a read the presenter shows differently, so the order rebuilds
@@ -79,13 +79,13 @@ void main() {
       );
       await tester.pump();
 
-      expect(container.exists(orderController(orderId)), isFalse);
+      expect(container.read(orderController(orderId).exists), isFalse);
       expect(
-        container.exists(deleteOrderUseCase),
+        container.read(deleteOrderUseCase.exists),
         isFalse,
         reason: 'no unit the order holds outlives it',
       );
-      expect(container.exists(ordersSelector), isFalse);
+      expect(container.read(ordersSelector.exists), isFalse);
     });
   });
 }
