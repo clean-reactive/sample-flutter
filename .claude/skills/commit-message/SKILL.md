@@ -6,7 +6,7 @@ description: >
   isn't obvious. Use when user says "write a commit", "commit message",
   "generate commit", "/commit", or invokes /commit-message. Auto-triggers when
   staging changes
-  ---
+---
 
 Write commit messages terse and exact. No fluff.  Why over what. Add body only
 if requested by operator/user.
