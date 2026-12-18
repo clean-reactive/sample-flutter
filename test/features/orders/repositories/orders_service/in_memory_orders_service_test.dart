@@ -25,9 +25,9 @@ InMemoryOrdersService makeService() =>
 
 /// The ids of [orders], in the order they were answered in.
 ///
-/// Entities carry no `==`, so an expectation written against them compares by
-/// identity and reports `Instance of 'OrderEntity'` when it fails. The ids are
-/// what the cases here are about, and they read.
+/// An expectation written against the entities would report `Instance of
+/// 'OrderEntity'` when it fails. The ids are what the cases here are about, and
+/// they read.
 List<String> idsOf(List<OrderEntity> orders) => [
   for (final order in orders) order.id,
 ];

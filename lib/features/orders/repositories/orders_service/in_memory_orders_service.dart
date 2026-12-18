@@ -31,14 +31,7 @@ class InMemoryOrdersService(
 
     final index = _indexOf(orderId);
     final order = _orders[index];
-    _orders[index] = OrderEntity(
-      id: order.id,
-      userId: order.userId,
-      itemEntities: [
-        for (final item in order.itemEntities)
-          if (item.id != itemId) item,
-      ],
-    );
+    _orders[index] = order.withoutItem(itemId);
   }
 
   int _indexOf(OrderEntityId orderId) {

@@ -53,8 +53,8 @@ List<OrderEntity> held(ProviderContainer container) =>
 
 /// The ids of [orders], in the order they were answered in.
 ///
-/// Entities carry no `==`, so an expectation written against them compares by
-/// identity and reports `Instance of 'OrderEntity'` when it fails.
+/// An expectation written against the entities would report `Instance of
+/// 'OrderEntity'` when it fails; the ids say which orders differ.
 List<String> idsOf(List<OrderEntity> orders) => [
   for (final order in orders) order.id,
 ];
@@ -648,9 +648,8 @@ void main() {
         await container.read(ordersRepositoryProvider.future);
 
         final deletion = Completer<void>();
-        when(
-          () => gateway.deleteOrder(any()),
-        ).thenAnswer((_) => deletion.future);
+        when(() => gateway.deleteOrder(any()))
+            .thenAnswer((_) => deletion.future);
 
         final repository = container.read(ordersRepositoryProvider.notifier);
         final failing = repository.deleteOrder(const OrderEntityId('order-1'));
@@ -676,9 +675,8 @@ void main() {
 
         // held open, so the delete is still in flight when the drop comes
         final deletion = Completer<void>();
-        when(
-          () => gateway.deleteOrder(any()),
-        ).thenAnswer((_) => deletion.future);
+        when(() => gateway.deleteOrder(any()))
+            .thenAnswer((_) => deletion.future);
 
         final repository = container.read(ordersRepositoryProvider.notifier);
         final writing = repository.deleteOrder(const OrderEntityId('order-1'));

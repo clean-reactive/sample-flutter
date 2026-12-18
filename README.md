@@ -46,7 +46,8 @@ Without fvm, drop the `fvm` prefix and use Flutter 3.50.3.
 - [Riverpod](https://riverpod.dev/) (`flutter_riverpod` 3.x), including the
   experimental `Mutation` API for per-operation write state
 - [fast_immutable_collections](https://pub.dev/packages/fast_immutable_collections)
-  for id lists that must compare equal across reads
+  for the items an order holds and for id lists, which must compare equal
+  across reads
 - [flutter_test](https://docs.flutter.dev/testing) + [mocktail](https://pub.dev/packages/mocktail)
 - [flutter_lints](https://pub.dev/packages/flutter_lints)
 
@@ -57,7 +58,7 @@ diagram maps to this codebase.
 
 | Architectural unit              | Flutter / Riverpod equivalent                  | Location                                                                     |
 | ------------------------------- | ---------------------------------------------- | ---------------------------------------------------------------------------- |
-| Enterprise business entity      | Plain Dart class                               | `repositories/order_entities.dart`                                           |
+| Enterprise business entity      | Immutable Dart class with value equality       | `repositories/order_entities.dart`                                           |
 | Application business entity     | `Notifier` store, framework state              | `stores/orders_presentation.dart`, `toasts_presentation.dart`, …             |
 | Gateway interface               | `abstract interface class`                     | `repositories/orders_gateway.dart`                                           |
 | Repository (gateway + entities) | `AsyncNotifier`                                | `repositories/orders_repository.dart`                                        |

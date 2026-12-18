@@ -117,17 +117,7 @@ class OrdersRepository extends AsyncNotifier<List<OrderEntity>> {
     OrdersWrite.deleteItem,
     optimistically: (orders) => [
       for (final order in orders)
-        if (order.id == orderId)
-          OrderEntity(
-            id: order.id,
-            userId: order.userId,
-            itemEntities: [
-              for (final item in order.itemEntities)
-                if (item.id != itemId) item,
-            ],
-          )
-        else
-          order,
+        if (order.id == orderId) order.withoutItem(itemId) else order,
     ],
     asking: (gateway) => gateway.deleteItem(orderId, itemId),
   );
