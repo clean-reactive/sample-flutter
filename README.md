@@ -46,8 +46,8 @@ Without fvm, drop the `fvm` prefix and use Flutter 3.50.3.
 - [Riverpod](https://riverpod.dev/) (`flutter_riverpod` 3.x), including the
   experimental `Mutation` API for per-operation write state
 - [fast_immutable_collections](https://pub.dev/packages/fast_immutable_collections)
-  for the items an order holds and for id lists, which must compare equal
-  across reads
+  for the orders the repository holds, the items an order holds and id lists,
+  all of which must compare equal across reads
 - [flutter_test](https://docs.flutter.dev/testing) + [mocktail](https://pub.dev/packages/mocktail)
 - [flutter_lints](https://pub.dev/packages/flutter_lints)
 

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:cleanreactive/features/orders/repositories/order_entities.dart';
 import 'package:cleanreactive/features/orders/repositories/orders_repository.dart';
 import 'package:cleanreactive/features/orders/repositories/orders_service/orders_service.dart';
+import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -48,14 +49,14 @@ void servingItems(MockOrdersGateway gateway, List<String> itemIds) =>
 ///
 /// Read off the state rather than awaited: what an optimistic write changes is
 /// what is held before anything lands, and awaiting would skip past it.
-List<OrderEntity> held(ProviderContainer container) =>
+IList<OrderEntity> held(ProviderContainer container) =>
     container.read(ordersRepositoryProvider).requireValue;
 
 /// The ids of [orders], in the order they were answered in.
 ///
 /// An expectation written against the entities would report `Instance of
 /// 'OrderEntity'` when it fails; the ids say which orders differ.
-List<String> idsOf(List<OrderEntity> orders) => [
+List<String> idsOf(Iterable<OrderEntity> orders) => [
   for (final order in orders) order.id,
 ];
 

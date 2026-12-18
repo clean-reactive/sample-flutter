@@ -29,7 +29,7 @@ import '../repositories/mock_orders_gateway.dart';
   return (container: container, gateway: gateway);
 }
 
-List<String> idsOf(List<OrderEntity> orders) => [
+List<String> idsOf(Iterable<OrderEntity> orders) => [
   for (final order in orders) order.id,
 ];
 
@@ -90,6 +90,31 @@ void main() {
         ['order-2'],
       );
     });
+
+    test(
+      'announces nothing when a later read answers the same orders',
+      () async {
+        final (:container, :gateway) = wired();
+        // built afresh on every read, the way a real resource answers
+        when(gateway.getOrders).thenAnswer((_) async => [makeOrder('order-1')]);
+        await container.read(ordersRepositoryProvider.future);
+
+        var announced = 0;
+        container.listen(ordersSelector, (_, _) => announced++);
+
+        container.invalidate(ordersRepositoryProvider);
+        await container.read(ordersRepositoryProvider.future);
+        await container.pump();
+
+        expect(
+          announced,
+          0,
+          reason:
+              'the orders are new objects, not new orders: whatever reads them '
+              'has nothing to rebuild for',
+        );
+      },
+    );
 
     test('keeps the orders it had when a later read fails', () async {
       final (:container, :gateway) = wired();

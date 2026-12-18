@@ -1,5 +1,6 @@
 library;
 
+import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:flutter_riverpod/experimental/mutation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -7,14 +8,17 @@ import 'order_entities.dart';
 import 'orders_gateway.dart';
 import 'orders_service/orders_service.dart';
 
-typedef _OrdersChange = List<OrderEntity> Function(List<OrderEntity> orders);
+typedef _OrdersChange = IList<OrderEntity> Function(IList<OrderEntity> orders);
 
-class OrdersRepository extends AsyncNotifier<List<OrderEntity>> {
+/// Holds the orders as an [IList]: nothing that reads them can change them, and
+/// a read that answers the same orders holds equal ones, so nothing that
+/// watches them is told of a change.
+class OrdersRepository extends AsyncNotifier<IList<OrderEntity>> {
   /// The orders the changes are held on top of.
-  List<OrderEntity> _base = const [];
+  IList<OrderEntity> _base = const IListConst([]);
 
   /// The orders this repository put there itself, last time it did.
-  List<OrderEntity> _held = const [];
+  IList<OrderEntity> _held = const IListConst([]);
 
   /// The changes held on top of [_base], in the order they were asked for. A
   /// write that fails drops its own and the rest are held again: putting back
@@ -27,10 +31,10 @@ class OrdersRepository extends AsyncNotifier<List<OrderEntity>> {
   final _landed = <Object>{};
 
   @override
-  Future<List<OrderEntity>> build() async {
+  Future<IList<OrderEntity>> build() async {
     final read = ref;
     final landed = {..._landed};
-    final orders = await ref.watch(ordersServiceProvider).getOrders();
+    final orders = (await ref.watch(ordersServiceProvider).getOrders()).lock;
     if (!read.mounted) {
       // A read asked for after this one has taken its place.
       return orders;
@@ -50,15 +54,15 @@ class OrdersRepository extends AsyncNotifier<List<OrderEntity>> {
     // The changes were asked for on the orders dropped, and go with them.
     _changes.clear();
     _landed.clear();
-    state = const AsyncData([]);
+    state = const AsyncData(IListConst([]));
   }
 
-  void _hold(List<OrderEntity> orders) {
+  void _hold(IList<OrderEntity> orders) {
     _held = orders;
     state = AsyncData(orders);
   }
 
-  List<OrderEntity> _changed() =>
+  IList<OrderEntity> _changed() =>
       _changes.values.fold(_base, (orders, change) => change(orders));
 
   Future<void> _write(
@@ -106,10 +110,8 @@ class OrdersRepository extends AsyncNotifier<List<OrderEntity>> {
 
   Future<void> deleteOrder(OrderEntityId orderId) => _write(
     OrdersWrite.deleteOrder,
-    optimistically: (orders) => [
-      for (final order in orders)
-        if (order.id != orderId) order,
-    ],
+    optimistically: (orders) =>
+        orders.removeWhere((order) => order.id == orderId),
     asking: (gateway) => gateway.deleteOrder(orderId),
   );
 
@@ -118,7 +120,7 @@ class OrdersRepository extends AsyncNotifier<List<OrderEntity>> {
     optimistically: (orders) => [
       for (final order in orders)
         if (order.id == orderId) order.withoutItem(itemId) else order,
-    ],
+    ].lock,
     asking: (gateway) => gateway.deleteItem(orderId, itemId),
   );
 }
@@ -127,7 +129,7 @@ final deleteOrderMutation = Mutation<void>();
 final deleteOrderItemMutation = Mutation<void>();
 
 final ordersRepositoryProvider =
-    AsyncNotifierProvider<OrdersRepository, List<OrderEntity>>(
+    AsyncNotifierProvider<OrdersRepository, IList<OrderEntity>>(
       OrdersRepository.new,
     );
 
