@@ -65,9 +65,8 @@ diagram maps to this codebase.
 | Gateway implementation          | `OrdersGateway` implementation                 | `repositories/orders_service/`                                               |
 | Use case interactor             | Callable class behind a `Provider`, or inline  | `use_cases/delete_order_use_case.dart`, `widgets/order_item.dart`            |
 | Selector                        | `Provider` derived from the repository         | `selectors/orders_selector.dart`, `order_by_id_selector.dart`, …             |
-| Presenter                       | `Provider` returning a view model, or inline   | `widgets/order/order_presenter.dart`, inline in simpler widgets              |
+| Presenter                       | `Provider` returning view values, or inline    | `widgets/order/order_presenter.dart`, inline in simpler widgets              |
 | Controller                      | `Provider` returning callbacks, or inline      | `widgets/order/order_controller.dart`, inline in simpler widgets             |
-| ViewModel                       | Record `typedef`                               | `widgets/order/order_types.dart`                                             |
 | User interface                  | `ConsumerWidget`, `_UserInterface` in `Order`  | `widgets/orders.dart`, `order/order.dart`, `order_item.dart`, …              |
 | Driver                          | Widget that listens and renders nothing        | `drivers/toast_driver.dart`                                                  |
 | External resource               | Whatever a service talks to                    | behind `RemoteOrdersService`                                                 |
@@ -104,30 +103,12 @@ mandatory rule.
 (`ordersResource: local | remote`) that persists across use case calls and has
 its own rules. It is managed by a dedicated `Notifier`, not by the repository.
 
-**Framework state as an application business entity.** Flutter's
-`ScaffoldMessenger` holds and renders the toasts, so it is the source of truth
-and has no copy. `toastsPresentationStore` is a handle over the app's
-`scaffoldMessengerKey` that needs no `BuildContext`, so no unit outside the user
-interface ever takes one.
-
 **Repository as a Riverpod `AsyncNotifier`.** `OrdersRepository` combines
 gateway access and observable entity state. It consumes `OrdersGateway`,
 declared separately in `orders_gateway.dart`, exposes read and write
 operations, and manages the entities and optimistic updates. A write that fails
 is recorded in `OrdersRepositoryFailedWrite`, with a token of its own so the
 same failure twice is announced twice.
-
-**Gateway selection at runtime.** `ordersServiceProvider` watches
-`ordersPresentationStore` and returns either `InMemoryOrdersService` or
-`RemoteOrdersService` according to `ordersResource`. The resource picker drops
-the held orders and changes that state, and the repository reads the selected
-resource.
-
-**Drivers beside the user interface.** `OrdersToastDriver` renders nothing: it
-listens to the repository and announces a failed read or write. Neither has
-anything left alive to catch it, so both exist only as state, and reacting to
-state is a driver's job. It sits beside the feature in `app.dart`, as one driver
-among several.
 
 ## Folder structure
 
@@ -163,7 +144,7 @@ lib
             │   ├── order.dart              # user interface
             │   ├── order_controller.dart
             │   ├── order_presenter.dart
-            │   └── order_types.dart        # view models
+            │   └── order_types.dart        # presenter and controller interfaces
             ├── order_item.dart             # inline presenter, controller, use case
             ├── orders.dart                 # user interface + inline presenter
             ├── orders_resource_picker.dart # every unit inline
